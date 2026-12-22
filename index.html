@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com; worker-src blob:; frame-src https://accounts.google.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com; style-src 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://san-viec-gui-cv.vercel.app https://generativelanguage.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://cdnjs.cloudflare.com; worker-src blob:; frame-src https://accounts.google.com; base-uri 'none'; form-action 'none'">
 <title>Săn việc và gửi CV</title>
 <meta name="description" content="Bảng săn việc: chọn vị trí và khu vực, trang tìm tin tuyển dụng đang mở trên mạng, chấm độ khớp với CV, soạn thư ứng tuyển hàng loạt và gửi qua Gmail của người dùng và theo dõi nơi đã gửi. Nền xanh đậm, mỗi tin có ô màu theo điểm phù hợp. Job board, job tracker, auto apply helper.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
@@ -189,12 +189,12 @@ async function quet(){
   if(!(await ai.limits()).webSearch)throw{message:'Phiên này chưa cho trang tìm trên web.'};
   const nguon=['diễn đàn và trang tin của khoa CNTT hoặc phòng công tác sinh viên các trường đại học, bài đăng của nhà tuyển dụng có email nhận CV','trang tuyển dụng (careers) trên website chính thức của công ty, ưu tiên tin có email nhận CV','các trang việc làm và cộng đồng nghề nghiệp có tin mới đăng trong 30 ngày'];
   for(let i=0;i<nguon.length;i++){
-   say(`Đang tìm nhóm nguồn ${i+1}/3. Mỗi nhóm có thể mất một hai phút, bạn cứ để trang mở.`);
+   say(`Đang tìm nhóm nguồn ${i+1}/3. Bạn cứ để trang mở.`);
    try{
     const r=await ai.json(`Hôm nay là ${ngay()}. Tìm trên web các tin tuyển dụng ĐANG MỞ cho: "${vt}", khu vực "${kv||'Việt Nam'}", hình thức "${$('loai').value}".
 Nhóm nguồn lần này: ${nguon[i]}.
 Chỉ lấy tin đăng trong 60 ngày gần đây hoặc còn hạn nộp. Bỏ tin đã hết hạn, tin đã đóng, tin thu phí ứng viên. Email phải chép nguyên văn từ tin; không thấy thì để "". Tuyệt đối không đoán email, hạn nộp hay link. ${DATA}
-Trả về DUY NHẤT một mảng JSON, tối đa 10 phần tử, mỗi phần tử: {"congty":"","vitri":"","email":"","link":"https://... trang gốc của tin","han":"YYYY-MM-DD hoặc rỗng","diadiem":"","yeucau":"tóm tắt dưới 30 từ","hoso":"giấy tờ cần gửi nếu tin có ghi","tieude":"cú pháp tiêu đề email nếu tin quy định"}. Không có tin nào thì trả về [].`,{webSearch:true,cache:false});
+Trả về DUY NHẤT một mảng JSON, tối đa 10 phần tử, mỗi phần tử: {"congty":"","vitri":"","email":"","link":"https://... trang gốc của tin","han":"YYYY-MM-DD hoặc rỗng","diadiem":"","yeucau":"tóm tắt dưới 30 từ","hoso":"giấy tờ cần gửi nếu tin có ghi","tieude":"cú pháp tiêu đề email nếu tin quy định"}. Không có tin nào thì trả về [].`,{tim:{vt,kv,loai:$('loai').value,i}});
     for(const x of arr(r)){
      const j={congty:cut(x.congty,120),vitri:cut(x.vitri,140),email:mailOk(cut(x.email))?cut(x.email).toLowerCase():'',link:/^https:\/\//.test(x.link)?cut(x.link,500):'',han:con(x.han)!==null?x.han:'',diadiem:cut(x.diadiem,140),yeucau:cut(x.yeucau),hoso:cut(x.hoso),tieude:cut(x.tieude,160)};
      if(!j.congty||!j.vitri||!j.link||(con(j.han)!==null&&con(j.han)<0))continue;
@@ -208,7 +208,7 @@ Trả về DUY NHẤT một mảng JSON, tối đa 10 phần tử, mỗi phần 
   if(cu.length){say('Đang kiểm tra tin cũ còn tuyển hay không.');
    const r=await ai.json(`Hôm nay là ${ngay()}. Dùng web kiểm tra từng tin tuyển dụng sau còn nhận hồ sơ không. ${DATA}
 ${JSON.stringify(cu.map(j=>({id:j.id,congty:j.congty,vitri:j.vitri,link:j.link,han:j.han})))}
-Trả về DUY NHẤT mảng JSON: [{"id":"","tin":"con|het|khongro","han":"YYYY-MM-DD hoặc rỗng"}]. Chỉ ghi "con" hoặc "het" khi có trang web nói rõ, còn lại ghi "khongro".`,{webSearch:true,cache:false});
+Trả về DUY NHẤT mảng JSON: [{"id":"","tin":"con|het|khongro","han":"YYYY-MM-DD hoặc rỗng"}]. Chỉ ghi "con" hoặc "het" khi có trang web nói rõ, còn lại ghi "khongro".`,{kt:cu});
    for(const x of arr(r)){const j=cu.find(j=>j.id===x?.id);if(!j||!['con','het','khongro'].includes(x.tin))continue;if(x.tin==='het')dong++;luu({...j,tin:x.tin,han:con(x.han)!==null?x.han:j.han,kiemtra:x.tin==='khongro'?j.kiemtra:ngay()})}
   }
   if(!loiCuoi||moi)meta.quet=Date.now();luuHS();

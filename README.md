@@ -19,7 +19,12 @@ Web tìm tin tuyển dụng đang mở, chấm độ khớp với CV, soạn th�
 1. Tạo API key tại [Google AI Studio](https://aistudio.google.com/apikey).
 2. Mở web, vào **Kết nối AI và Gmail**, điền key rồi bấm **Lưu**.
 
-Model tìm tin mặc định là `gemini-2.5-flash-lite`, vì đây là model Flash có tìm Google trong gói miễn phí (kiểm tra tháng 12/2026). Nếu Google đổi model, bạn sửa tên ngay trong web.
+Gemini chỉ lọc tin, chấm điểm và soạn thư. Nếu Google đổi model, bạn sửa tên ngay trong web.
+
+### Nguồn tin
+
+- Mặc định: mục Việc làm - thực tập của [diễn đàn UIT](https://forum.uit.edu.vn/c/ho-tro-doi-song/viec-lam-thuc-tap/32), đọc qua hàm `api/tim.js` trên Vercel, lưu đệm 1 giờ.
+- Không bắt buộc: thêm [Tavily](https://app.tavily.com) API key để tìm trên toàn web.
 
 ### Gmail
 
@@ -44,10 +49,10 @@ AI có thể đọc sai email, hạn nộp hoặc link. Hãy mở tin gốc trư
 ## Chạy trên máy
 
 ```bash
-python -m http.server 8000
+npx vercel dev
 ```
 
-Mở http://localhost:8000. Muốn thử Gmail trên máy thì thêm địa chỉ này vào Authorized JavaScript origins.
+Muốn thử Gmail trên máy thì thêm địa chỉ hiện ra vào Authorized JavaScript origins.
 
 ## Cấu trúc
 
@@ -55,3 +60,4 @@ Mở http://localhost:8000. Muốn thử Gmail trên máy thì thêm địa ch�
 |---|---|
 | `index.html` | Giao diện và luồng xử lý |
 | `adapter.js` | Lưu dữ liệu, gọi Gemini, gọi Gmail API |
+| `api/tim.js` | Lấy tin tuyển dụng thô |
