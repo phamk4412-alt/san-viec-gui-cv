@@ -202,6 +202,8 @@ ${tin.map((t, n) => `=== TRANG ${n + 1} (đăng ${t.ngay || 'không rõ'}) ===\n
 
   window.claude = { use: async n => ({ db, sample, mcp, user: { id: async () => 'toi' } })[n] ?? null };
 
+  window.ketNoiGmail = () => token('send_message'); // gọi ngay sau cú bấm để cửa sổ Google không bị chặn
+
   // ---------- Bảng kết nối ----------
   addEventListener('DOMContentLoaded', () => {
     const c = cfg(), d = document.createElement('details');

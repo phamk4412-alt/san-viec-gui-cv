@@ -39,7 +39,7 @@ details{background:var(--pan);border-radius:10px;margin:16px 0}summary{padding:1
 <label>Hình thức<select id="loai"><option>Thực tập</option><option>Fresher</option><option>Chính thức</option><option>Bán thời gian</option></select></label>
 <label id="okhac" hidden>Khu vực khác<input id="khac" placeholder="Ví dụ: Biên Hòa, Đồng Nai"></label>
 </form>
-<div class="row"><p class="dim" id="luc">Đang mở dữ liệu của bạn…</p><button class="main" id="quet" disabled>Quét tin mới</button></div>
+<div class="row"><p class="dim" id="luc">Đang mở dữ liệu của bạn…</p><div class="row"><button class="main" id="quet" disabled>Quét tin mới</button><button id="tudg" disabled>Tự động gửi</button><button id="dung" hidden>Dừng</button></div></div>
 <p id="msg" role="status" hidden></p></header>
 <main class="w">
 <details id="hs"><summary>Hồ sơ của tôi <span class="dim" id="hsok"></span></summary><div class="in">
@@ -68,9 +68,13 @@ details{background:var(--pan);border-radius:10px;margin:16px 0}summary{padding:1
 dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:620px;width:calc(100% - 24px);padding:20px}dialog::backdrop{background:#050a1ecc}#dl{max-height:50vh;overflow:auto;margin:12px 0;padding-left:20px}#dl li{margin-bottom:10px;overflow-wrap:anywhere}
 </style>
 <p id="tb" role="status" class="tb" hidden></p>
-<section id="thu" hidden><h2>Thư chờ bạn duyệt</h2><p class="dim" style="margin-bottom:12px">Đọc từng thư, sửa nếu cần rồi tick "Đã đọc". Chỉ thư đã tick mới được gửi.</p>
-<div class="row" style="margin-bottom:14px"><button class="main" id="guiall">Gửi các thư đã tick</button><button id="nhapall">Lưu nháp các thư đã tick</button><button id="thu1">Gửi thử cho tôi</button><button id="dung" hidden>Dừng gửi</button></div><div id="mails"></div></section>
+<section id="thu" hidden><h2>Thư chờ bạn duyệt</h2><p class="dim" style="margin-bottom:12px">Đọc từng thư, sửa nếu cần rồi tick "Đã đọc". Chỉ thư đã tick mới được gửi, trừ khi bạn dùng Tự động gửi.</p>
+<div class="row" style="margin-bottom:14px"><button class="main" id="guiall">Gửi các thư đã tick</button><button id="nhapall">Lưu nháp các thư đã tick</button><button id="thu1">Gửi thử cho tôi</button><button id="tickall">Tick tất cả</button></div><div id="mails"></div></section>
 </main>
+<dialog id="hoiauto" aria-labelledby="hat"><h2 id="hat">Tự động gửi</h2><p>Web sẽ quét tin, chấm điểm, soạn thư rồi <strong>gửi thẳng từ Gmail của bạn, không chờ bạn đọc từng thư</strong>. Thư đã gửi không thu hồi được. Xong loạt này, chế độ tự tắt.</p>
+<div class="two" style="margin:14px 0"><label>Chỉ gửi nơi đạt từ<select id="adiem"><option value="60">60 điểm</option><option value="70" selected>70 điểm</option><option value="80">80 điểm</option></select></label><label>Gửi tối đa<select id="amax"><option value="3">3 thư</option><option value="5" selected>5 thư</option><option value="10">10 thư</option><option value="20">20 thư</option></select></label></div>
+<p class="dim">Web bỏ qua nơi không có email, nơi bạn đã gửi, nơi đòi thêm giấy tờ ngoài CV và thư có dấu hiệu sai. Cần để trang mở đến khi xong.</p>
+<div class="row" style="margin-top:14px"><button class="main" id="aok">Bắt đầu tự động gửi</button><button id="ahuy">Quay lại</button></div></dialog>
 <dialog id="hoi" aria-labelledby="ht"><h2 id="ht"></h2><p class="dim" id="hd"></p><ol id="dl"></ol><div class="row"><button class="main" id="ok"></button><button id="huy">Quay lại</button></div></dialog>
 <div id="bar" hidden><div class="w row"><span id="dem"></span><button class="main" id="soan">Soạn thư</button></div></div>
 <script>{
@@ -81,7 +85,7 @@ const mailOk=e=>/^[^\s@<>,;:]+@[^\s@<>,;:]+\.[a-z]{2,}$/i.test(e||'');
 const pad=n=>String(n).padStart(2,'0'),ngay=(d=new Date)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const con=h=>/^\d{4}-\d\d-\d\d$/.test(h||'')?Math.round((new Date(h+'T00:00')-new Date(ngay()+'T00:00'))/864e5):null;
 const vn=h=>h?h.split('-').reverse().join('/'):'';
-let gmcp=null,teps=[],duyet=new Set,dungGui=false,dangGui=false,db=null,ai=null,root='',jobs=[],tab='con',busy=false,meta={},pick=new Set,q=Promise.resolve(),ready=false;
+let auto=false,gmcp=null,teps=[],duyet=new Set,dungGui=false,dangGui=false,db=null,ai=null,root='',jobs=[],tab='con',busy=false,meta={},pick=new Set,q=Promise.resolve(),ready=false;
 const het=j=>j.tin==='het'||(con(j.han)!==null&&con(j.han)<0);
 const gui=j=>j.tt&&j.tt!=='Chưa gửi';
 function say(t,err){$('msg').hidden=!t;$('msg').textContent=t||'';$('msg').className=err?'err':''}
@@ -116,10 +120,10 @@ function veThu(){const L=jobs.filter(j=>j.thu&&!gui(j)&&!het(j));$('thu').hidden
  <label>Tiêu đề<input id="t-${E(j.id)}" data-f="tieude" value="${E(j.thu.tieude)}"></label><label>Nội dung<textarea id="n-${E(j.id)}" data-f="noidung" rows="11">${E(j.thu.noidung)}</textarea></label>
  ${mailOk(j.email)?`${teps.length?`<div>${teps.map((f,n)=>`<label class="ck"><input type="checkbox" data-tep="${n}" ${chon(j).includes(f)?'checked':''}>Kèm ${E(f.name)}</label>`).join('')}</div>`:'<p class="bad">Chưa có file CV để đính kèm. Chọn file trong Hồ sơ của tôi.</p>'}
  ${j.nhap?`<p class="dim">Đã lưu nháp ngày ${vn(j.nhap)}. Gửi từ mục Thư nháp của Gmail, rồi bấm "Đánh dấu đã gửi".</p>`:`<label class="ck"><input type="checkbox" data-ok ${duyet.has(j.id)?'checked':''}>Đã đọc, cho phép gửi thư này</label>`}`:''}
- <div class="row">${mailOk(j.email)?`${j.nhap?'':'<button class="main" data-send>Gửi thư này</button>'}<a class="btn" data-gm href="${E(gmail(j))}" target="_blank" rel="noopener">Mở trong Gmail</a>`:/^https:\/\//.test(j.link)?`<a class="btn main" href="${E(j.link)}" target="_blank" rel="noopener">Mở trang nộp</a>`:''}<button data-copy>Chép thư</button><button data-sent>Đánh dấu đã gửi</button></div></article>`).join('');demDuyet()}
+ <div class="row">${mailOk(j.email)?`${j.nhap?'':'<button class="main" data-send>Gửi thư này</button>'}<a class="btn" data-gm href="${E(gmail(j))}" target="_blank" rel="noopener">Mở trong Gmail</a>`:/^https:\/\//.test(j.link)?`<a class="btn main" href="${E(j.link)}" target="_blank" rel="noopener">Mở trang nộp</a>`:''}<button data-copy>Chép thư</button><button data-sent>Đánh dấu đã gửi</button><button data-bothu>Bỏ thư này</button></div></article>`).join('');demDuyet()}
 const chon=j=>teps.filter(f=>j.tep?j.tep.includes(f.name):f.kem);
 const demDuyet=()=>{const n=duyet.size;$('guiall').textContent=`Gửi các thư đã tick (${n})`;$('guiall').disabled=$('nhapall').disabled=!n||dangGui;$('thu1').disabled=dangGui};
-const bao=(t,e)=>{$('tb').hidden=!t;$('tb').textContent=t||'';$('tb').style.color=e?'var(--red)':''};
+const bao=(t,e)=>{if(auto)say(t,e);$('tb').hidden=!t;$('tb').textContent=t||'';$('tb').style.color=e?'var(--red)':''};
 // File đính kèm: giữ trong IndexedDB của trình duyệt
 const idb=(m,f)=>new Promise((ok,no)=>{const o=indexedDB.open('sanviec',1);o.onupgradeneeded=()=>o.result.createObjectStore('tep',{keyPath:'name'});o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('tep',m),q=f(t.objectStore('tep'));t.oncomplete=()=>{o.result.close();ok(q?.result)};t.onerror=()=>no(t.error)}});
 function veTep(){$('teps').innerHTML=teps.map((f,i)=>`<div class="tep"><label class="ck"><input type="checkbox" data-kem="${i}" ${f.kem?'checked':''}><span>${E(f.name)} (${Math.ceil(f.data.byteLength/1024)} KB), kèm mọi thư</span></label><button data-botep="${i}">Bỏ</button></div>`).join('');veThu()}
@@ -145,22 +149,22 @@ function hoi(t,d,L,nut){return new Promise(ok=>{const h=$('hoi');$('ht').textCon
  let v=false;$('ok').onclick=()=>{v=true;h.close()};$('huy').onclick=()=>h.close();h.onclose=()=>ok(v);h.showModal();$('huy').focus()})}
 function kiem(L){for(const g of L){if(!g.su||!g.body.trim())return `Thư gửi ${g.cty} còn trống tiêu đề hoặc nội dung.`;if(!g.tep.length)return `Thư gửi ${g.cty} chưa kèm file CV.`}}
 async function guiLoat(ids){
- if(dangGui)return;const L=ids.map(i=>jobs.find(j=>j.id===i)).filter(j=>j&&j.thu&&!gui(j)&&!het(j)&&!j.nhap&&mailOk(j.email)).map(goiThu);
+ if(dangGui||(auto&&dungGui))return 0;const L=ids.map(i=>jobs.find(j=>j.id===i)).filter(j=>j&&j.thu&&!gui(j)&&!het(j)&&!j.nhap&&mailOk(j.email)).map(goiThu);
  if(!L.length)return bao('Chưa có thư nào để gửi.',1);const k=kiem(L);if(k)return bao(k,1);
  if(homNay()+L.length>HAN)return bao(`Mỗi ngày tối đa ${HAN} thư để Gmail không bị khóa. Hôm nay còn gửi được ${Math.max(0,HAN-homNay())}.`,1);
- if(!await hoi(`Gửi ${L.length} thư?`,`Thư sẽ đi ngay từ Gmail của bạn và không thu hồi được.${L.length>1?' Các thư cách nhau 20 đến 40 giây, hãy để trang mở.':''}`,L,`Gửi ${L.length} thư`))return;
- dangGui=true;dungGui=false;$('dung').hidden=false;demDuyet();let n=0,sai=[];
+ if(!auto&&!await hoi(`Gửi ${L.length} thư?`,`Thư sẽ đi ngay từ Gmail của bạn và không thu hồi được.${L.length>1?' Các thư cách nhau 20 đến 40 giây, hãy để trang mở.':''}`,L,`Gửi ${L.length} thư`))return;
+ dangGui=true;if(!auto)dungGui=false;$('dung').hidden=false;demDuyet();let n=0,sai=[];
  for(let i=0;i<L.length&&!dungGui;i++){const g=L[i];
   if(i){const t=Date.now()+20000+Math.random()*20000;while(Date.now()<t&&!dungGui){bao(`Đã gửi ${n}/${L.length}. Thư tới ${g.cty} đi sau ${Math.ceil((t-Date.now())/1000)} giây.`);await new Promise(r=>setTimeout(r,500))}if(dungGui)break}
   const j=jobs.find(j=>j.id===g.id);if(!j||gui(j))continue;bao(`Đang gửi tới ${g.cty}.`);
   const cho={...j,tt:'Cần kiểm tra',ngaygui:ngay()};
   try{await q;await db.doc(root+'/lists/tin/'+j.id).set(cho)}catch(e){sai.push('Chưa lưu được trạng thái nên đã dừng. '+loi(e));break}
   jobs[jobs.findIndex(x=>x.id===j.id)]=cho;
-  try{await goi('send_message',g);n++;duyet.delete(g.id);luu({...cho,tt:'Đã gửi',quaGmail:ngay()})}
+  try{await goi('send_message',g);n++;duyet.delete(g.id);luu({...cho,tt:'Đã gửi',quaGmail:ngay()});document.querySelector(`[data-mail="${CSS.escape(g.id)}"]`)?.remove()}
   catch(e){if(CHUA.includes(e?.code)){luu({...j});sai.push(`${g.cty}: ${loiGm(e)}`);if(e.code!=='tool_error')break}
    else{duyet.delete(g.id);luu({...cho,quaGmail:ngay()});sai.push(`${g.cty}: chưa rõ thư đã đi chưa, xem mục Đã gửi trong Gmail. Đã dừng loạt.`);break}}
  }
- dangGui=false;$('dung').hidden=true;ve();demDuyet();bao(`Đã gửi ${n}/${L.length} thư.${dungGui?' Bạn đã dừng giữa chừng.':''}${sai.length?' '+sai.join(' '):''}`,sai.length)
+ dangGui=false;$('dung').hidden=!auto;ve();demDuyet();bao(`Đã gửi ${n}/${L.length} thư.${dungGui?' Bạn đã dừng giữa chừng.':''}${sai.length?' '+sai.join(' '):''}`,sai.length);return n
 }
 async function nhapLoat(){
  if(dangGui)return;const L=[...duyet].map(i=>jobs.find(j=>j.id===i)).filter(j=>j&&!gui(j)&&!j.nhap&&mailOk(j.email)).map(goiThu);if(!L.length)return;const k=kiem(L);if(k)return bao(k,1);
@@ -175,7 +179,40 @@ async function guiThu(){
  if(!await hoi('Gửi thư thử?','Thư này chỉ tới địa chỉ của bạn, công ty không nhận được.',[g],'Gửi thử'))return;
  dangGui=true;demDuyet();bao('Đang gửi thử.');try{await goi('send_message',g);bao('Đã gửi thử. Mở Gmail xem thư và file đính kèm có đúng không.')}catch(e){bao(loiGm(e),1)}dangGui=false;demDuyet()
 }
-$('guiall').onclick=()=>guiLoat([...duyet]);$('nhapall').onclick=nhapLoat;$('thu1').onclick=guiThu;$('dung').onclick=()=>{dungGui=true};
+$('guiall').onclick=()=>guiLoat([...duyet]);$('nhapall').onclick=nhapLoat;$('thu1').onclick=guiThu;$('dung').onclick=()=>{dungGui=true;say('Đang dừng. Thư đang gửi dở vẫn có thể đi.')};
+$('tickall').onclick=()=>{for(const j of jobs)if(j.thu&&!gui(j)&&!het(j)&&!j.nhap&&mailOk(j.email))duyet.add(j.id);veThu()};
+// Tự động gửi: một lần xác nhận cho một loạt, xong thì tự tắt
+const GIAYTO=/bảng điểm|giấy giới thiệu|chứng chỉ|chứng nhận|toeic|ielts|portfolio|transcript|certificate/i;
+function thuLoi(j){const t=j.thu.tieude+'\n'+j.thu.noidung,ten=$('hoten').value.trim().normalize('NFC').toLowerCase();
+ if(/\[[^\]]*\]|[{}]|<[^>]+>|_{3,}|\.{4,}|xxx/i.test(t))return 'còn chỗ trống chưa điền';
+ if(!t.normalize('NFC').toLowerCase().includes(ten))return 'thiếu tên bạn';
+ if(/\bUIT\b|Đại học Công nghệ Thông tin/i.test(t)&&!/\bUIT\b|Đại học Công nghệ Thông tin/i.test($('truong').value))return 'ghi nhầm trường UIT';
+ if(j.thu.noidung.length<150)return 'quá ngắn'}
+async function tuDong(){
+ if(auto||busy||dangGui)return;const can=!$('vitri').value.trim()?'Chọn vị trí muốn tìm trước.':!$('hoten').value.trim()||!coCV()?'Điền họ tên và chọn CV trong Hồ sơ của tôi trước.':!teps.some(f=>f.kem)?'Chọn file CV để đính kèm trong Hồ sơ của tôi trước.':!gmcp?'Chưa kết nối được Gmail.':homNay()>=HAN?`Hôm nay đã gửi đủ ${HAN} thư, mai gửi tiếp.`:'';
+ if(can){if(/Hồ sơ/.test(can))$('hs').open=true;return say(can,1)}
+ const h=$('hoiauto');if(!await new Promise(ok=>{let v=false;$('aok').onclick=()=>{v=true;h.close()};$('ahuy').onclick=()=>h.close();h.onclose=()=>ok(v);h.showModal();$('ahuy').focus()}))return;
+ const min=+$('adiem').value,max=Math.min(+$('amax').value,HAN-homNay());
+ try{await window.ketNoiGmail?.()}catch(e){return say(loiGm(e),1)}
+ auto=true;dungGui=false;$('dung').hidden=false;$('tudg').disabled=true;$('tudg').textContent='Đang tự động gửi';let kq='',loiCo=false;
+ try{
+  if(!await quet()){kq=$('msg').textContent;loiCo=true;return}
+  if(dungGui){kq='Bạn đã dừng, chưa gửi thư nào.';return}
+  const da=new Set(jobs.filter(gui).map(j=>j.email)),bo=[];let giay=0;
+  const L=jobs.filter(j=>!gui(j)&&!het(j)&&!j.nhap&&j.tin!=='khongro'&&mailOk(j.email)&&j.diem>=min).sort((a,b)=>b.diem-a.diem)
+   .filter(j=>{if(da.has(j.email))return false;if(GIAYTO.test(j.hoso||'')){giay++;return false}da.add(j.email);return true}).slice(0,max);
+  const them=giay?` ${giay} nơi cần thêm giấy tờ, bạn tự gửi.`:'';
+  if(!L.length){kq=`Chưa có nơi nào đạt ${min} điểm và nhận CV qua email.${them}`;return}
+  const chua=L.filter(j=>!j.thu);
+  if(chua.length){pick.clear();chua.forEach(j=>pick.add(j.id));say(`Đang soạn ${chua.length} thư.`);const ok=await soan();pick.clear();if(!ok){kq=$('msg').textContent;loiCo=true;return}}
+  if(dungGui){kq='Bạn đã dừng, chưa gửi thư nào.';return}
+  const ids=L.map(x=>jobs.find(j=>j.id===x.id)).filter(j=>{if(!j?.thu)return false;const l=thuLoi(j);if(l)bo.push(`${j.congty} (${l})`);return !l}).map(j=>j.id);
+  if(ids.length){await guiLoat(ids);kq=$('msg').textContent;loiCo=$('msg').className==='err'}else kq='Chưa gửi thư nào.';
+  if(bo.length)kq+=` Giữ lại để bạn xem: ${bo.join(', ')}.`;kq+=them;
+ }catch(e){kq=loi(e);loiCo=true}
+ finally{auto=false;$('dung').hidden=true;$('tudg').disabled=$('quet').disabled=false;$('tudg').textContent='Tự động gửi';ve();demDuyet();bao('');say(kq+' Đã tắt tự động gửi.',loiCo)}
+}
+$('tudg').onclick=tuDong;
 const arr=x=>Array.isArray(x)?x:Array.isArray(x?.tin)?x.tin:[];
 const key=j=>(j.congty+'|'+j.vitri).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').replace(/cong ty|tnhh|co phan|cp|corporation|jsc/g,'').replace(/[^a-z0-9|]/g,'');
 const cut=(s,n=300)=>typeof s==='string'?s.trim().slice(0,n):'';
@@ -184,7 +221,7 @@ async function quet(){
  const vt=$('vitri').value.trim(),kv=$('khuvuc').value==='__khac'?$('khac').value.trim():$('khuvuc').value;
  if(!kv)return say('Nhập khu vực khác trước đã.',1);
  if(!vt)return say('Nhập vị trí muốn tìm trước đã.',1);
- if(busy)return;busy=true;$('quet').disabled=true;let moi=0,dong=0,loiCuoi=null;
+ if(busy)return;busy=true;$('quet').disabled=true;let xong=false;let moi=0,dong=0,loiCuoi=null;
  try{
   if(!(await ai.limits()).webSearch)throw{message:'Phiên này chưa cho trang tìm trên web.'};
   const nguon=['diễn đàn và trang tin của khoa CNTT hoặc phòng công tác sinh viên các trường đại học, bài đăng của nhà tuyển dụng có email nhận CV','trang tuyển dụng (careers) trên website chính thức của công ty, ưu tiên tin có email nhận CV','các trang việc làm và cộng đồng nghề nghiệp có tin mới đăng trong 30 ngày'];
@@ -213,9 +250,9 @@ Trả về DUY NHẤT mảng JSON: [{"id":"","tin":"con|het|khongro","han":"YYYY
   }
   if(!loiCuoi||moi)meta.quet=Date.now();luuHS();
   await cham();
-  say(loiCuoi&&!moi?loi(loiCuoi):`Xong: thêm ${moi} tin mới${dong?`, loại ${dong} tin đã đóng`:''}. Mở tin gốc để kiểm tra trước khi gửi.${loiCuoi?' Một nhóm nguồn bị lỗi, bạn có thể quét lại.':''}`,loiCuoi&&!moi);
- }catch(e){say(loi(e),1)}finally{busy=false;$('quet').disabled=false}
-}
+  xong=true;say(loiCuoi&&!moi?loi(loiCuoi):`Xong: thêm ${moi} tin mới${dong?`, loại ${dong} tin đã đóng`:''}. Mở tin gốc để kiểm tra trước khi gửi.${loiCuoi?' Một nhóm nguồn bị lỗi, bạn có thể quét lại.':''}`,loiCuoi&&!moi);
+ }catch(e){say(loi(e),1)}finally{busy=false;$('quet').disabled=auto}
+ return xong}
 const hoso=()=>`Họ tên: ${$('hoten').value}\nĐiện thoại: ${$('sdt').value}\nTrường, ngành: ${$('truong').value}\nBắt đầu: ${$('batdau').value}\nCV:\n${$('cv').value.slice(0,12000)}`;
 const coCV=()=>$('cv').value.trim().length>80;
 async function cham(){
@@ -226,12 +263,13 @@ async function cham(){
 }
 async function soan(){
  if(busy)return;if(!coCV()||!$('hoten').value.trim()){$('hs').open=true;$('hs').scrollIntoView();return say('Điền họ tên và nội dung CV trước khi soạn thư.',1)}
- const L=jobs.filter(j=>pick.has(j.id));if(!L.length)return;busy=true;$('soan').disabled=true;let n=0;
+ const L=jobs.filter(j=>pick.has(j.id));if(!L.length)return;busy=true;let sai=false;$('soan').disabled=true;let n=0;
  try{for(let i=0;i<L.length;i+=5){$('dem').textContent=`Đang soạn ${i+1}–${Math.min(i+5,L.length)}/${L.length}`;const b=L.slice(i,i+5);
   const r=await ai.json(`Viết thư ứng tuyển riêng cho từng tin. Tiếng Việt, xưng "em", trừ khi tin viết bằng tiếng Anh. Mỗi thư 90-140 từ: chào bộ phận tuyển dụng của công ty, nêu vị trí, 1-2 câu nối kinh nghiệm có thật trong CV với yêu cầu của tin, thời gian bắt đầu nếu có, cảm ơn, ký tên và số điện thoại. Chỉ dùng thông tin có trong hồ sơ, không bịa kỹ năng hay thành tích, không khen công ty chung chung, không để chỗ trống trong ngoặc. Nếu tin có cú pháp tiêu đề thì theo đúng, thay tên trường bằng trường của ứng viên. Nói "CV đính kèm". ${DATA}\n${hoso()}\n\nTIN:\n${JSON.stringify(b.map(({id,congty,vitri,yeucau,hoso,tieude})=>({id,congty,vitri,yeucau,hoso,tieude})))}\nTrả về DUY NHẤT mảng JSON [{"id":"","tieude":"","noidung":"dùng \\n để xuống dòng"}].`,{cache:false});
   for(const x of arr(r)){const j=jobs.find(j=>j.id===x?.id);if(j&&x.noidung&&x.tieude){n++;pick.delete(j.id);duyet.delete(j.id);luu({...j,nhap:'',thu:{tieude:cut(x.tieude,200).replace(/[\r\n]+/g,' '),noidung:cut(x.noidung,3000)}})}}}
-  say(n?`Đã soạn ${n} thư. Bạn đọc lại từng thư trước khi gửi.`:'Chưa soạn được thư nào, bạn thử lại.',!n);if(n)$('thu').scrollIntoView({block:'start'});
- }catch(e){say(loi(e),1)}finally{busy=false;$('soan').disabled=false;ve()}
+  say(n?`Đã soạn ${n} thư. Bạn đọc lại từng thư trước khi gửi.`:'Chưa soạn được thư nào, bạn thử lại.',!n);if(n&&!auto)$('thu').scrollIntoView({block:'start'});
+ }catch(e){sai=true;say(loi(e),1)}finally{busy=false;$('soan').disabled=false;ve()}
+ return !sai
 }
 const js=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(Error('Không tải được bộ đọc file'));document.body.append(s)});
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;say('Đang đọc file CV.');try{let t='';
@@ -253,6 +291,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  const m=b.closest('[data-mail]');if(!m)return;const j=jobs.find(j=>j.id===m.dataset.mail);
  if('send'in b.dataset)return guiLoat([j.id]);
  if('copy'in b.dataset)try{await navigator.clipboard.writeText(j.thu.tieude+'\n\n'+j.thu.noidung);b.textContent='Đã chép'}catch{say('Không chép được. Bạn chọn chữ trong thư rồi chép tay.',1)}
+ if('bothu'in b.dataset){duyet.delete(j.id);const k={...j};delete k.thu;delete k.nhap;luu(k);return demDuyet()}
  if('sent'in b.dataset)luu({...j,tt:'Đã gửi',ngaygui:ngay()})});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.kem){const f=teps[+t.dataset.kem];f.kem=t.checked;idb('readwrite',o=>o.put(f)).catch(()=>{});return veThu()}
@@ -278,7 +317,7 @@ ve();
  C.use('mcp').then(m=>{gmcp=m}).catch(()=>{});
  nhan();ve();
  ai=await C.use('sample');if(!ai)return say('Chưa dùng được AI.',1);
- $('quet').disabled=false;
+ $('quet').disabled=$('tudg').disabled=false;
  if(meta.tudong&&meta.vitri&&Date.now()-(meta.quet||0)>864e5)quet();
 })();
 }</script></body></html>

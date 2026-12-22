@@ -9,7 +9,8 @@ Web tìm tin tuyển dụng đang mở, chấm độ khớp với CV, soạn th�
 - Quét tin theo vị trí, khu vực, hình thức. Kiểm tra lại tin cũ và loại tin hết hạn.
 - Chấm điểm phù hợp, chỉ ra điểm khớp và điểm còn thiếu.
 - Soạn thư hàng loạt, đính kèm CV, bảng điểm, giấy giới thiệu.
-- Chỉ gửi thư bạn đã đọc và tick. Các thư cách nhau 20–40 giây, tối đa 30 thư mỗi ngày.
+- Mặc định chỉ gửi thư bạn đã đọc và tick. Các thư cách nhau 20–40 giây, tối đa 30 thư mỗi ngày.
+- **Tự động gửi** (tùy chọn): xác nhận một lần cho một loạt, web tự quét, soạn và gửi tới nơi đạt điểm, xong thì tự tắt.
 - Theo dõi nơi đã gửi, có phản hồi, phỏng vấn.
 
 ## Cài đặt lần đầu
