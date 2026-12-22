@@ -2,7 +2,7 @@
 
 Web tìm tin tuyển dụng đang mở, chấm độ khớp với CV, soạn thư riêng cho từng công ty và gửi qua Gmail của bạn.
 
-**Mở web:** https://phamk4412-alt.github.io/san-viec-gui-cv/
+**Mở web:** https://san-viec-gui-cv.vercel.app (bản dự phòng: https://phamk4412-alt.github.io/san-viec-gui-cv/)
 
 ## Tính năng
 
@@ -26,14 +26,14 @@ Model tìm tin mặc định là `gemini-2.5-flash-lite`, vì đây là model Fl
 1. Vào [Google Cloud Console](https://console.cloud.google.com/), tạo một project.
 2. Bật **Gmail API**.
 3. Trong **Google Auth Platform**, chọn đối tượng **External**, để chế độ **Testing** và thêm Gmail của bạn vào **Test users**.
-4. Tạo **OAuth client ID** loại **Web application**. Ở **Authorized JavaScript origins**, thêm `https://phamk4412-alt.github.io`.
+4. Tạo **OAuth client ID** loại **Web application**. Ở **Authorized JavaScript origins**, thêm `https://san-viec-gui-cv.vercel.app` và `https://phamk4412-alt.github.io`.
 5. Chép Client ID vào web, bấm **Lưu** rồi **Kết nối Gmail**.
 
 Google sẽ cảnh báo ứng dụng chưa xác minh, vì đây là project riêng của bạn. Mỗi lần kết nối có hiệu lực khoảng một giờ.
 
 ## Dữ liệu của bạn
 
-- Hồ sơ, danh sách việc, file CV và các mã kết nối nằm trong trình duyệt. Repo này không chứa dữ liệu cá nhân.
+- Hồ sơ, danh sách việc, file CV và các mã kết nối nằm trong trình duyệt, riêng theo từng địa chỉ web. Repo này không chứa dữ liệu cá nhân.
 - Nội dung CV được gửi tới Gemini khi chấm điểm và soạn thư. Với gói miễn phí, Google có thể dùng nội dung đó để cải thiện sản phẩm.
 - Đừng đưa API key vào mã nguồn hoặc commit.
 
