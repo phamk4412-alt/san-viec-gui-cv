@@ -190,6 +190,7 @@ ${tin.map((t, n) => `=== TRANG ${n + 1} (đăng ${t.ngay || 'không rõ'}) ===\n
     if (r.status === 401) { delete tokens[tool]; throw err('needs_reauth'); }
     if (r.status === 429) throw err('rate_limited');
     if (r.status >= 500) throw err('server_unavailable', 'Gmail đang lỗi.');
+    if (/has not been used|it is disabled/i.test(d.error?.message || '')) throw err('bad_request', 'Gmail API chưa được bật trong project Google Cloud của bạn. Bật ở mục Gmail API, chờ vài phút rồi gửi lại.');
     throw err('tool_error', d.error?.message || 'lỗi ' + r.status);
   }
   const mcp = {

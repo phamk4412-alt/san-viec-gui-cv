@@ -261,12 +261,16 @@ async function cham(){
   const r=await ai.json(`So CV với từng tin, chấm độ phù hợp 0-100, nghiêm túc và trung thực: thiếu yêu cầu bắt buộc thì dưới 50. ${DATA}\n${hoso()}\n\nTIN:\n${JSON.stringify(b.map(({id,congty,vitri,yeucau,diadiem})=>({id,congty,vitri,yeucau,diadiem})))}\nTrả về DUY NHẤT mảng JSON [{"id":"","diem":0,"khop":"dưới 15 từ","thieu":"dưới 15 từ, rỗng nếu không thiếu"}].`,{cache:false});
   for(const x of arr(r)){const j=jobs.find(j=>j.id===x?.id),d=Math.round(Number(x?.diem));if(j&&x.diem!=null&&d>=0&&d<=100)luu({...j,diem:d,khop:cut(x.khop,160),thieu:cut(x.thieu,160)})}}
 }
+// Tin lấy từ diễn đàn UIT hay có cú pháp "UIT - vị trí - họ tên": đổi thành trường của người dùng
+function dungTruong(t){const tr=$('truong').value.trim(),ngan=tr.split(/[,;\-–(]/)[0].trim();
+ if(!ngan||/\bUIT\b|Đại học Công nghệ Thông tin/i.test(tr))return t;const ten=/^hutech$/i.test(ngan)?'HUTECH':ngan,doi=x=>x.replace(/\bUIT(ers?)?\b/g,()=>ten);
+ return {tieude:doi(t.tieude),noidung:doi(t.noidung)}}
 async function soan(){
  if(busy)return;if(!coCV()||!$('hoten').value.trim()){$('hs').open=true;$('hs').scrollIntoView();return say('Điền họ tên và nội dung CV trước khi soạn thư.',1)}
  const L=jobs.filter(j=>pick.has(j.id));if(!L.length)return;busy=true;let sai=false;$('soan').disabled=true;let n=0;
  try{for(let i=0;i<L.length;i+=5){$('dem').textContent=`Đang soạn ${i+1}–${Math.min(i+5,L.length)}/${L.length}`;const b=L.slice(i,i+5);
-  const r=await ai.json(`Viết thư ứng tuyển riêng cho từng tin. Tiếng Việt, xưng "em", trừ khi tin viết bằng tiếng Anh. Mỗi thư 90-140 từ: chào bộ phận tuyển dụng của công ty, nêu vị trí, 1-2 câu nối kinh nghiệm có thật trong CV với yêu cầu của tin, thời gian bắt đầu nếu có, cảm ơn, ký tên và số điện thoại. Chỉ dùng thông tin có trong hồ sơ, không bịa kỹ năng hay thành tích, không khen công ty chung chung, không để chỗ trống trong ngoặc. Nếu tin có cú pháp tiêu đề thì theo đúng, thay tên trường bằng trường của ứng viên. Nói "CV đính kèm". ${DATA}\n${hoso()}\n\nTIN:\n${JSON.stringify(b.map(({id,congty,vitri,yeucau,hoso,tieude})=>({id,congty,vitri,yeucau,hoso,tieude})))}\nTrả về DUY NHẤT mảng JSON [{"id":"","tieude":"","noidung":"dùng \\n để xuống dòng"}].`,{cache:false});
-  for(const x of arr(r)){const j=jobs.find(j=>j.id===x?.id);if(j&&x.noidung&&x.tieude){n++;pick.delete(j.id);duyet.delete(j.id);luu({...j,nhap:'',thu:{tieude:cut(x.tieude,200).replace(/[\r\n]+/g,' '),noidung:cut(x.noidung,3000)}})}}}
+  const r=await ai.json(`Viết thư ứng tuyển riêng cho từng tin. Tiếng Việt, xưng "em", trừ khi tin viết bằng tiếng Anh. Mỗi thư 90-140 từ: chào bộ phận tuyển dụng của công ty, nêu vị trí, 1-2 câu nối kinh nghiệm có thật trong CV với yêu cầu của tin, thời gian bắt đầu nếu có, cảm ơn, ký tên và số điện thoại. Chỉ dùng thông tin có trong hồ sơ, không bịa kỹ năng hay thành tích, không khen công ty chung chung, không để chỗ trống trong ngoặc. Nếu tin có cú pháp tiêu đề thì theo đúng thứ tự, nhưng tên trường phải là trường của ứng viên trong hồ sơ, không dùng tên trường ghi trong tin. Nói "CV đính kèm". ${DATA}\n${hoso()}\n\nTIN:\n${JSON.stringify(b.map(({id,congty,vitri,yeucau,hoso,tieude})=>({id,congty,vitri,yeucau,hoso,tieude})))}\nTrả về DUY NHẤT mảng JSON [{"id":"","tieude":"","noidung":"dùng \\n để xuống dòng"}].`,{cache:false});
+  for(const x of arr(r)){const j=jobs.find(j=>j.id===x?.id);if(j&&x.noidung&&x.tieude){n++;pick.delete(j.id);duyet.delete(j.id);luu({...j,nhap:'',thu:dungTruong({tieude:cut(x.tieude,200).replace(/[\r\n]+/g,' '),noidung:cut(x.noidung,3000)})})}}}
   say(n?`Đã soạn ${n} thư. Bạn đọc lại từng thư trước khi gửi.`:'Chưa soạn được thư nào, bạn thử lại.',!n);if(n&&!auto)$('thu').scrollIntoView({block:'start'});
  }catch(e){sai=true;say(loi(e),1)}finally{busy=false;$('soan').disabled=false;ve()}
  return !sai
@@ -311,7 +315,7 @@ ve();
  try{const uid=u&&await u.id();if(!d||!uid)throw Error('Chưa mở được phần lưu trữ.');
   root='data/users/'+uid;const s=await wait(d.doc(root+'/hoso').get(),15000),l=await wait(d.collection(root+'/lists/tin').get(),15000);
   if(s.exists)meta={...s.data()};for(const k of HS)if(meta[k]!=null)k==='tudong'?$(k).checked=!!meta[k]:k==='khuvuc'?meta[k]&&meta[k]!=='__khac'&&datKV(meta[k]):$(k).value=meta[k];
-  jobs=l.docs.map(x=>({...x.data(),id:x.id}));db=d;ready=true;
+  jobs=l.docs.map(x=>({...x.data(),id:x.id})).map(j=>j.thu&&!gui(j)?{...j,thu:dungTruong(j.thu)}:j);db=d;ready=true;
  }catch(e){$('luc').textContent='';say(e.message||loi(e),1);return}
  idb('readonly',o=>o.getAll()).then(x=>{teps=[...x.filter(f=>!teps.some(t=>t.name===f.name)),...teps];veTep()}).catch(()=>{});
  C.use('mcp').then(m=>{gmcp=m}).catch(()=>{});
