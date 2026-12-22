@@ -6,7 +6,7 @@ Web tìm tin tuyển dụng đang mở, chấm độ khớp với CV, soạn th�
 
 ## Tính năng
 
-- Quét tin theo vị trí, khu vực, hình thức. Kiểm tra lại tin cũ và loại tin hết hạn.
+- Chọn ngành, vị trí, khu vực, hình thức rồi quét tin. Kiểm tra lại tin cũ và loại tin hết hạn.
 - Chấm điểm phù hợp, chỉ ra điểm khớp và điểm còn thiếu.
 - Soạn thư hàng loạt, đính kèm CV, bảng điểm, giấy giới thiệu.
 - Mặc định chỉ gửi thư bạn đã đọc và tick. Các thư cách nhau 20–40 giây, tối đa 30 thư mỗi ngày.
@@ -25,7 +25,7 @@ Gemini chỉ lọc tin, chấm điểm và soạn thư. Nếu Google đổi mode
 ### Nguồn tin
 
 - Mặc định: mục Việc làm - thực tập của [diễn đàn UIT](https://forum.uit.edu.vn/c/ho-tro-doi-song/viec-lam-thuc-tap/32), đọc qua hàm `api/tim.js` trên Vercel, lưu đệm 1 giờ.
-- Không bắt buộc: thêm [Tavily](https://app.tavily.com) API key để tìm trên toàn web.
+- Tìm ngành khác CNTT, hoặc muốn nhiều tin hơn: thêm [Tavily](https://app.tavily.com) API key để tìm trên toàn web.
 
 ### Gmail
 
