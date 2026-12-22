@@ -18,10 +18,10 @@ async function lay(url, opt = {}) {
   return r.json();
 }
 
-async function uit() {
-  const d = await lay(UIT + '/c/ho-tro-doi-song/viec-lam-thuc-tap/32.json', { headers: UA });
+async function uit(trang) {
+  const d = await lay(UIT + '/c/ho-tro-doi-song/viec-lam-thuc-tap/32.json' + (trang ? '?page=1' : ''), { headers: UA });
   const moc = Date.now() - 60 * 864e5;
-  const L = (d.topic_list?.topics || []).filter(t => !t.closed && !t.archived && Date.parse(t.created_at) > moc).slice(0, 30);
+  const L = (d.topic_list?.topics || []).filter(t => !t.pinned && !t.closed && !t.archived && Date.parse(t.created_at) > moc).slice(0, 30);
   const out = [];
   for (let i = 0; i < L.length; i += 5) {
     const r = await Promise.allSettled(L.slice(i, i + 5).map(async t => {
@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') return res.status(204).end();
   try {
     if (req.method === 'GET') {
-      const tin = await uit();
+      const tin = await uit(req.query?.trang === '1');
       if (tin.length) res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=3600');
       return res.status(200).json({ tin });
     }
